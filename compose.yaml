@@ -24,6 +24,7 @@ services:
         condition: service_healthy
     environment:
       DATABASE_URL: postgres://postgres:keyboard_cat@database:5432/postgres
+      RUST_LOG: tower_http=trace
   database:
     image: postgres
     restart: always

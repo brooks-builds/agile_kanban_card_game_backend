@@ -2,6 +2,7 @@ use axum::{Extension, Json, http::StatusCode, response::IntoResponse};
 use rand::Rng;
 use serde::{Deserialize, Serialize};
 use sqlx::{Pool, Postgres};
+use uuid::Uuid;
 
 use crate::db::game_queries;
 
@@ -11,8 +12,10 @@ pub async fn create_game(
 ) -> Result<impl IntoResponse, StatusCode> {
     let player_name = data.player_name;
     let game_code = generate_game_code();
-    let Ok(Some(game_id)) = game_queries::create_game(db_pool, &player_name, game_code).await
-    else {
+    let Ok(Some(game_id)) = game_queries::create_game(&db_pool, game_code).await else {
+        return Err(StatusCode::INTERNAL_SERVER_ERROR);
+    };
+    let Ok(player_id) = game_queries::join_game(&db_pool, &player_name, &game_id).await else {
         return Err(StatusCode::INTERNAL_SERVER_ERROR);
     };
 
@@ -22,6 +25,7 @@ pub async fn create_game(
             player_name,
             game_id,
             code: game_code,
+            player_id,
         }),
     ))
 }
@@ -34,8 +38,9 @@ pub struct CreateGame {
 #[derive(Debug, Serialize)]
 pub struct CreateGameResponse {
     pub player_name: String,
-    pub game_id: String,
+    pub game_id: Uuid,
     pub code: i32,
+    pub player_id: Uuid,
 }
 
 fn generate_game_code() -> i32 {

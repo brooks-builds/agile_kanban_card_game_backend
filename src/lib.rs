@@ -1,12 +1,13 @@
 mod db;
 mod routes;
 
+use crate::routes::create_routes;
 use sqlx::postgres::PgPoolOptions;
 use std::env;
 
-use crate::routes::create_routes;
-
 pub async fn run() -> eyre::Result<()> {
+    tracing_subscriber::fmt::init();
+
     let database_url = env::var("DATABASE_URL")?;
     let db_pool = PgPoolOptions::new()
         .max_connections(5)
